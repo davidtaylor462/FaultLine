@@ -7,24 +7,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-
-from app.core.config import get_settings
-
-
-@pytest.fixture
-async def session():
-    engine = create_async_engine(get_settings().database_url)
-    try:
-        async with engine.connect() as probe:
-            await probe.execute(text("select 1 from teams limit 1"))
-    except Exception:
-        await engine.dispose()
-        pytest.skip("database not migrated/reachable")
-    async with AsyncSession(engine) as s:
-        yield s
-        await s.rollback()
-    await engine.dispose()
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def test_events_route_to_daily_partition(session: AsyncSession) -> None:
