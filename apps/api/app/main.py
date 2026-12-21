@@ -2,6 +2,7 @@ import logging
 
 from fastapi import FastAPI
 
+from app.api import chaos, ingest, ws
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.telemetry import configure_telemetry
@@ -12,6 +13,9 @@ log = logging.getLogger("faultline")
 
 app = FastAPI(title="FaultLine API", version="0.1.0")
 configure_telemetry(settings, app)
+app.include_router(ingest.router)
+app.include_router(chaos.router)
+app.include_router(ws.router)
 
 
 @app.get("/health")

@@ -14,8 +14,15 @@ app/models/enums.py
 app/models/events.py
 app/models/incidents.py
 app/models/knowledge.py
+app/services/__init__.py
+app/services/search.py
+app/services/topology.py
 faultline_api.egg-info/PKG-INFO
 faultline_api.egg-info/SOURCES.txt
 faultline_api.egg-info/dependency_links.txt
 faultline_api.egg-info/requires.txt
 faultline_api.egg-info/top_level.txt
+tests/test_logging.py
+tests/test_schema.py
+tests/test_search_rebac.py
+tests/test_topology.py
