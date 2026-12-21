@@ -64,3 +64,13 @@ async def make_chunk(
     s.add(c)
     await s.flush()
     return c
+
+
+async def make_user(s: AsyncSession, team: Team, role: str = "engineer"):
+    from app.models import User
+    from app.models.enums import Role
+
+    u = User(email=f"{uuid.uuid4().hex[:8]}@example.com", name="u", role=Role(role), team_id=team.id)
+    s.add(u)
+    await s.flush()
+    return u

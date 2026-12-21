@@ -88,4 +88,4 @@ async def hybrid_search(
             "limit": limit,
         },
     )
-    return [SearchHit(*r) for r in rows]
+    return [SearchHit(r[0], r[1], r[2], r[3], float(r[4]), r[5], r[6]) for r in rows]

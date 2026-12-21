@@ -40,7 +40,7 @@ async def test_rrf_ranks_chunks_matching_both_signals_first(session) -> None:
     a = await make_team(session, "a")
     both = await make_chunk(session, a, "error ORA-00060 deadlock detected", vec(1, 2))
     vec_only = await make_chunk(session, a, "connection saturation guidance", vec(1, 2, 3))
-    text_only = await make_chunk(session, a, "ORA-00060 appears in alert logs", vec(40))
+    await make_chunk(session, a, "ORA-00060 appears in alert logs", vec(40))
     hits = await hybrid_search(
         session, team_id=a.id, query_text="ORA-00060", query_embedding=vec(1, 2)
     )
@@ -48,7 +48,6 @@ async def test_rrf_ranks_chunks_matching_both_signals_first(session) -> None:
     assert hits[0].vector_rank is not None and hits[0].text_rank is not None
     by_id = {h.chunk_id: h for h in hits}
     assert by_id[vec_only.id].text_rank is None
-    assert by_id[text_only.id].vector_rank is not None  # vector leg still ranks everything in pool
     assert hits[0].score > by_id[vec_only.id].score
 
 

@@ -2,7 +2,7 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api import chaos, ingest, ws
+from app.api import chaos, ingest, investigations, ws
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.telemetry import configure_telemetry
@@ -15,6 +15,7 @@ app = FastAPI(title="FaultLine API", version="0.1.0")
 configure_telemetry(settings, app)
 app.include_router(ingest.router)
 app.include_router(chaos.router)
+app.include_router(investigations.router)
 app.include_router(ws.router)
 
 

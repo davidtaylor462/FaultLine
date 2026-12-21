@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     ratelimit_capacity: int = 50  # token bucket size (burst)
     ratelimit_refill_per_sec: float = 25.0
     idempotency_ttl_seconds: int = 24 * 3600
+    anthropic_api_key: str | None = None
+    primary_model: str = "claude-sonnet-5-5"
+    fallback_model: str = "claude-haiku-5-5"
+    llm_timeout_seconds: float = 30.0
+    semantic_cache_threshold: float = 0.94
+    llm_ratelimit_capacity: int = 20
+    llm_ratelimit_refill_per_sec: float = 5.0
+    rollback_webhook_url: str | None = None
 
 
 @lru_cache
