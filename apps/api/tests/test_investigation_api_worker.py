@@ -107,16 +107,22 @@ async def test_failed_message_is_not_deleted_and_trace_context_is_continued(sess
     class Sqs:
         def __init__(self) -> None:
             self.deleted: list[str] = []
+            self.backoff: dict[str, int] = {}
 
         def receive_message(self, **kw):
             bad = {"Body": json.dumps({"type": "investigation.resume", "run_id": str(uuid.uuid4())}),
-                   "ReceiptHandle": "bad", "MessageAttributes": attrs}
+                   "ReceiptHandle": "bad", "MessageAttributes": attrs,
+                   "Attributes": {"ApproximateReceiveCount": "3"}}
             good = {"Body": json.dumps({"events": []}), "ReceiptHandle": "good", "MessageAttributes": attrs}
             return {"Messages": [bad, good]}
 
         def delete_message(self, QueueUrl, ReceiptHandle):
             self.deleted.append(ReceiptHandle)
 
+        def change_message_visibility(self, QueueUrl, ReceiptHandle, VisibilityTimeout):
+            self.backoff[ReceiptHandle] = VisibilityTimeout
+
     sqs = Sqs()
     assert await poll_once(sqs, "q", deps(session, fake_redis), wait=0) == 1
     assert sqs.deleted == ["good"]  # the failing message stays on the queue for redelivery
+    assert sqs.backoff == {"bad": 40}  # 5 * 2**3 seconds: exponential backoff on the 3rd receive

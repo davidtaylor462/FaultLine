@@ -1,0 +1,15 @@
+# Cheap, disposable dev environment. Copy to terraform.tfvars and adjust.
+environment              = "dev"
+region                   = "us-east-1"
+db_instance_class        = "db.t4g.micro"
+db_multi_az              = false
+db_deletion_protection   = false
+db_skip_final_snapshot   = true
+redis_node_type          = "cache.t4g.micro"
+redis_num_cache_clusters = 1
+single_nat_gateway       = true
+api_desired_count        = 1
+worker_max_count         = 3
+# certificate_arn      = "arn:aws:acm:us-east-1:123456789012:certificate/..."
+# anthropic_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:faultline/anthropic-..."
+# alarm_email          = "oncall@example.com"

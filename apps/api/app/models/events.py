@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import DateTime, Index, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -33,7 +34,7 @@ class ServiceEvent(Base):
     event_type: Mapped[EventType] = mapped_column(enum_col(EventType, "event_type"))
     severity: Mapped[Severity] = mapped_column(enum_col(Severity, "event_severity"), default=Severity.INFO)
     message: Mapped[str] = mapped_column(Text)
-    attributes: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     trace_id: Mapped[str | None] = mapped_column(String(32))
     idempotency_key: Mapped[str | None] = mapped_column(String(128))
 

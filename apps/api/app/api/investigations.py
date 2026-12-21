@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents import orchestrator as orch
 from app.agents.factory import get_executor
-from app.api.deps import get_broadcaster, get_publisher, get_session_factory
+from app.api.deps import SessionFactory, get_broadcaster, get_publisher, get_session_factory
 from app.core.config import get_settings
 from app.db.session import get_session
 from app.models import AgentCheckpoint, InvestigationRun
@@ -72,7 +72,7 @@ async def approve(run_id: uuid.UUID, body: Decision, response: Response,
                   idempotency_key: str = Header(min_length=8, max_length=128),
                   session: AsyncSession = Depends(get_session),
                   publisher: Publisher = Depends(get_publisher),
-                  factory=Depends(get_session_factory),  # noqa: B008
+                  factory: SessionFactory = Depends(get_session_factory),
                   broadcaster: RedisBroadcaster = Depends(get_broadcaster)) -> dict[str, str]:
     """Approve & Execute: records the approval, then enqueues the command that resumes the worker.
     Replaying the same Idempotency-Key returns 200 and re-enqueues nothing."""
@@ -93,7 +93,7 @@ async def approve(run_id: uuid.UUID, body: Decision, response: Response,
     return {"status": "approved"}
 
 
-async def _execute_inline(run_id: uuid.UUID, factory, broadcaster) -> None:  # type: ignore[no-untyped-def]
+async def _execute_inline(run_id: uuid.UUID, factory: SessionFactory, broadcaster: RedisBroadcaster) -> None:
     try:
         async with factory() as session:
             await orch.execute_approved(session, run_id, get_executor(), broadcaster)

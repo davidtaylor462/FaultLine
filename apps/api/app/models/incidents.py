@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -49,8 +50,8 @@ class InvestigationRun(UUIDPk, CreatedAt, Base):
         enum_col(RunState, "run_state"), default=RunState.INIT, index=True
     )
     trace_id: Mapped[str | None] = mapped_column(String(32))
-    context: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
-    proposed_remediation: Mapped[dict | None] = mapped_column(JSONB)
+    context: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    proposed_remediation: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     approval_idempotency_key: Mapped[str | None] = mapped_column(String(128), unique=True)
     approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -73,10 +74,10 @@ class AgentCheckpoint(UUIDPk, CreatedAt, Base):
     )
     seq: Mapped[int] = mapped_column(Integer)
     step_name: Mapped[RunState] = mapped_column(enum_col(RunState, "checkpoint_step"))
-    input_context: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
-    tool_calls: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
+    input_context: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    tool_calls: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
     reasoning_summary: Mapped[str | None] = mapped_column(Text)
-    citations: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
+    citations: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
     confidence_score: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
     otel_span_id: Mapped[str | None] = mapped_column(String(16))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -33,16 +33,25 @@ async def process(message: dict[str, Any], deps: WorkerDeps) -> None:
         await handle_message(json.loads(message["Body"]), deps)
 
 
+def backoff_seconds(receive_count: int, base: int = 5, cap: int = 900) -> int:
+    """Exponential backoff via visibility timeout: 10s, 20s, 40s ... capped at 15 min."""
+    return min(cap, base * 2 ** max(receive_count, 1))
+
+
 async def poll_once(sqs: Any, queue_url: str, deps: WorkerDeps, wait: int = 20) -> int:
     resp = await asyncio.to_thread(
         sqs.receive_message, QueueUrl=queue_url, MaxNumberOfMessages=10, WaitTimeSeconds=wait,
-        MessageAttributeNames=["All"])
+        MessageAttributeNames=["All"], AttributeNames=["ApproximateReceiveCount"])
     done = 0
     for m in resp.get("Messages", []):
         try:
             await process(m, deps)
         except Exception:
-            log.exception("message failed; leaving for redelivery")
+            log.exception("message failed; backing off before redelivery")
+            received = int(m.get("Attributes", {}).get("ApproximateReceiveCount", "1"))
+            await asyncio.to_thread(
+                sqs.change_message_visibility, QueueUrl=queue_url, ReceiptHandle=m["ReceiptHandle"],
+                VisibilityTimeout=backoff_seconds(received))
             continue
         await asyncio.to_thread(sqs.delete_message, QueueUrl=queue_url, ReceiptHandle=m["ReceiptHandle"])
         done += 1

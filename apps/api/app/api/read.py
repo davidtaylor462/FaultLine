@@ -1,5 +1,5 @@
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -153,7 +153,9 @@ async def waterfall(run_id: uuid.UUID, session: AsyncSession = Depends(get_sessi
                                  .order_by(LlmTrace.created_at))).scalars().all()
     first = cps[0].started_at or cps[0].created_at
     origin = min(inc.opened_at, first)
-    ms = lambda d: max(0, int((d - origin).total_seconds() * 1000))  # noqa: E731
+    def ms(d: datetime) -> int:
+        return max(0, int((d - origin).total_seconds() * 1000))
+
     spans: list[dict[str, Any]] = [{"id": "queue", "name": "Queue wait + dispatch", "kind": "queue", "parent": None,
                                     "start_ms": 0, "duration_ms": ms(first), "attrs": {}}]
     for cp in cps[1:]:

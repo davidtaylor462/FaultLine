@@ -49,7 +49,7 @@ class StepOutput:
     context: dict[str, Any] = field(default_factory=dict)
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     reasoning: str = ""
-    citations: list[dict[str, str]] = field(default_factory=list)
+    citations: list[dict[str, Any]] = field(default_factory=list)
     confidence: float | None = None
 
 

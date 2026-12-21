@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 
 from sqlalchemy import Enum, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -50,7 +51,7 @@ class ServiceNode(UUIDPk, CreatedAt, Base):
         enum_col(Criticality, "service_tier"), default=Criticality.MEDIUM
     )
     repo_url: Mapped[str | None] = mapped_column(String(500))
-    attributes: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
 
     team: Mapped[Team] = relationship(back_populates="services")
 

@@ -1,5 +1,6 @@
-from typing import Any
+from typing import Any, cast
 
+from sqlalchemy import CursorResult
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,4 +18,4 @@ async def persist_events(session: AsyncSession, events: list[dict[str, Any]]) ->
         .on_conflict_do_nothing(index_elements=["id", "occurred_at"])
     )
     result = await session.execute(stmt)
-    return result.rowcount or 0
+    return cast(CursorResult[Any], result).rowcount or 0

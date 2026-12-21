@@ -1,8 +1,11 @@
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from functools import lru_cache
 
 import boto3
 from fastapi import Depends, Request
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.redis import get_redis
@@ -36,13 +39,14 @@ def client_identity(request: Request) -> str:
     return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
 
 
-def get_session_factory():  # type: ignore[no-untyped-def]
-    from contextlib import asynccontextmanager
+SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
+
+def get_session_factory() -> SessionFactory:
     from app.db.session import SessionLocal
 
     @asynccontextmanager
-    async def factory():  # type: ignore[no-untyped-def]
+    async def factory() -> AsyncIterator[AsyncSession]:
         async with SessionLocal() as s:
             yield s
 

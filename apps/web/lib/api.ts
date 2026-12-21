@@ -1,5 +1,10 @@
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-export const WS_BASE = API.replace(/^http/, "ws");
+// An empty NEXT_PUBLIC_API_URL means "same origin" (web + API behind one load balancer).
+export const WS_BASE = API
+  ? API.replace(/^http/, "ws")
+  : typeof window !== "undefined"
+    ? window.location.origin.replace(/^http/, "ws")
+    : "";
 export const INLINE = process.env.NEXT_PUBLIC_INLINE_AGENT !== "false";
 
 export class ApiError extends Error {

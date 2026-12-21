@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents import orchestrator as orch
 from app.agents.factory import get_gateway
 from app.agents.gateway import LlmGateway
-from app.api.deps import get_broadcaster, get_publisher, get_session_factory
+from app.api.deps import SessionFactory, get_broadcaster, get_publisher, get_session_factory
 from app.api.schemas import ChaosResponse
 from app.core.config import get_settings
 from app.db.session import get_session
@@ -25,7 +26,8 @@ async def list_scenarios() -> list[dict[str, str]]:
     return [{"name": s.name, "title": s.title} for s in SCENARIOS.values()]
 
 
-async def _investigate_inline(incident_id, factory, gateway: LlmGateway, broadcaster) -> None:  # type: ignore[no-untyped-def]
+async def _investigate_inline(incident_id: uuid.UUID, factory: SessionFactory, gateway: LlmGateway,
+                              broadcaster: RedisBroadcaster) -> None:
     """Demo mode: run the agent inside the API process instead of waiting for a queue worker."""
     try:
         await asyncio.sleep(get_settings().inline_investigation_delay)  # let the UI open its socket
@@ -42,7 +44,7 @@ async def trigger(
     inline: bool = Query(False, description="run the investigation in-process (no worker needed)"),
     session: AsyncSession = Depends(get_session),
     publisher: Publisher = Depends(get_publisher),
-    factory=Depends(get_session_factory),  # noqa: B008
+    factory: SessionFactory = Depends(get_session_factory),
     broadcaster: RedisBroadcaster = Depends(get_broadcaster),
 ) -> ChaosResponse:
     scenario = SCENARIOS.get(name)

@@ -31,7 +31,7 @@ class TokenBucket:
 
     async def acquire(self, identity: str, cost: int = 1) -> tuple[bool, float]:
         """Returns (allowed, retry_after_seconds)."""
-        allowed, retry = await self._r.eval(  # type: ignore[misc]
+        allowed, retry = await self._r.eval(
             _LUA, 1, f"rl:{identity}", self._capacity, self._rate, cost
         )
         return bool(int(allowed)), float(retry)

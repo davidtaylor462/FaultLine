@@ -1,5 +1,7 @@
 from functools import lru_cache
+from urllib.parse import quote_plus
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,6 +9,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+asyncpg://faultline:faultline@localhost:5432/faultline"
+    # Deployed (ECS) config: RDS keeps the password in Secrets Manager, so the URL is assembled
+    # from parts. An explicit DATABASE_URL always wins.
+    db_host: str | None = None
+    db_port: int = 5432
+    db_name: str = "faultline"
+    db_user: str = "faultline"
+    db_password: str | None = None
     redis_url: str = "redis://localhost:6379/0"
     aws_endpoint_url: str | None = None
     otel_service_name: str = "faultline-api"
@@ -29,6 +38,14 @@ class Settings(BaseSettings):
     rollback_webhook_url: str | None = None
     cors_origins: list[str] = ["http://localhost:3000"]
     inline_investigation_delay: float = 1.5
+
+
+    @model_validator(mode="after")
+    def _assemble_database_url(self) -> "Settings":
+        if self.db_host and "database_url" not in self.model_fields_set:
+            auth = f"{quote_plus(self.db_user)}:{quote_plus(self.db_password or '')}"
+            self.database_url = f"postgresql+asyncpg://{auth}@{self.db_host}:{self.db_port}/{self.db_name}"
+        return self
 
 
 @lru_cache
