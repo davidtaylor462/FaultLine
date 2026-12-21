@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     llm_ratelimit_capacity: int = 20
     llm_ratelimit_refill_per_sec: float = 5.0
     rollback_webhook_url: str | None = None
+    cors_origins: list[str] = ["http://localhost:3000"]
+    inline_investigation_delay: float = 1.5
 
 
 @lru_cache

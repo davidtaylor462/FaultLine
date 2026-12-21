@@ -6,6 +6,7 @@ step and a redelivered message resumes exactly there. Steps are serialised per r
 """
 
 import logging
+import time
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -63,11 +64,13 @@ def _span_ids() -> tuple[str | None, str | None]:
 async def _checkpoint(session: AsyncSession, run: InvestigationRun, step: RunState, *,
                       input_context: dict[str, Any] | None = None, tool_calls: list[Any] | None = None,
                       reasoning: str = "", citations: list[Any] | None = None,
-                      confidence: float | None = None) -> AgentCheckpoint:
+                      confidence: float | None = None, started_at: datetime | None = None,
+                      duration_ms: int | None = None) -> AgentCheckpoint:
     cp = AgentCheckpoint(
         run_id=run.id, seq=await _next_seq(session, run.id), step_name=step,
         input_context=input_context or {}, tool_calls=tool_calls or [], reasoning_summary=reasoning,
         citations=citations or [], otel_span_id=_span_ids()[1],
+        started_at=started_at or datetime.now(UTC), duration_ms=duration_ms if duration_ms is not None else 0,
         confidence_score=Decimal(str(round(confidence, 3))) if confidence is not None else None,
     )
     session.add(cp)
@@ -118,13 +121,16 @@ async def advance(session: AsyncSession, run_id: uuid.UUID, gateway: LlmGateway,
         assert incident is not None
         with tracer.start_as_current_span(f"agent.{step.value}") as span:
             sc = StepContext(session=session, run=run, incident=incident, data=dict(run.context), gateway=gateway)
+            started, t0 = datetime.now(UTC), time.perf_counter()
             out = await STEPS[step](sc)
+            elapsed_ms = int((time.perf_counter() - t0) * 1000)
             span.set_attribute("agent.run_id", str(run.id))
             run.context = {**run.context, **out.context}
             run.state = step
             cp = await _checkpoint(session, run, step, input_context={"keys": sorted(sc.data)},
                                    tool_calls=out.tool_calls, reasoning=out.reasoning,
-                                   citations=out.citations, confidence=out.confidence)
+                                   citations=out.citations, confidence=out.confidence,
+                                   started_at=started, duration_ms=elapsed_ms)
             for t in sc.traces:
                 session.add(LlmTrace(run_id=run.id, checkpoint_id=cp.id, trace_id=t.trace_id, span_id=t.span_id,
                                      provider=t.provider, model=t.model, prompt_tokens=t.prompt_tokens,

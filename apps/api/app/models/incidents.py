@@ -79,6 +79,8 @@ class AgentCheckpoint(UUIDPk, CreatedAt, Base):
     citations: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
     confidence_score: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
     otel_span_id: Mapped[str | None] = mapped_column(String(16))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
 
     run: Mapped[InvestigationRun] = relationship(back_populates="checkpoints")
 

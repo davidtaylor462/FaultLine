@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0a0d13;
+  --color-panel: #10141c;
+  --color-panel2: #151a24;
+  --color-line: #232b39;
+  --color-ink: #dde3ee;
+  --color-mute: #8791a5;
+  --color-red: #ff5d6c;
+  --color-amber: #f5a524;
+  --color-green: #3ddc97;
+  --color-blue: #5aa7ff;
+  --color-violet: #a78bfa;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+html, body { background: var(--color-bg); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+* { scrollbar-width: thin; scrollbar-color: #2b3445 transparent; }
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(255, 93, 108, 0.55); }
+  100% { box-shadow: 0 0 0 14px rgba(255, 93, 108, 0); }
+}
+@keyframes slide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.pulse-red { animation: pulse-ring 1.6s ease-out infinite; }
+.slide-in { animation: slide-in 0.35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .pulse-red, .slide-in { animation: none; } }
+
+.react-flow__attribution { background: transparent !important; color: #4b5568 !important; }
+.react-flow__attribution a { color: #4b5568 !important; }

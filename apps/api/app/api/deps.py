@@ -34,3 +34,16 @@ def get_broadcaster(r: Redis = Depends(get_redis)) -> RedisBroadcaster:
 def client_identity(request: Request) -> str:
     fwd = request.headers.get("x-forwarded-for")
     return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
+
+
+def get_session_factory():  # type: ignore[no-untyped-def]
+    from contextlib import asynccontextmanager
+
+    from app.db.session import SessionLocal
+
+    @asynccontextmanager
+    async def factory():  # type: ignore[no-untyped-def]
+        async with SessionLocal() as s:
+            yield s
+
+    return factory

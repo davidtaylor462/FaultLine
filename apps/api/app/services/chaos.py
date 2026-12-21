@@ -13,11 +13,13 @@ from app.models import (
     ServiceEdge,
     ServiceNode,
     Team,
+    User,
 )
 from app.models.enums import (
     Criticality,
     DocumentKind,
     EventType,
+    Role,
     Severity,
     VisibilityScope,
 )
@@ -47,6 +49,11 @@ EDGES = [
     ("orders-api", "inventory-api", "http"),
     ("inventory-api", "postgres-primary", "postgres"),
     ("payments-api", "auth-service", "http"),
+]
+
+DEMO_USERS = [
+    ("oncall@example.com", "Sam Oncall (engineer)", Role.ENGINEER),
+    ("viewer@example.com", "Vic Viewer (read-only)", Role.VIEWER),
 ]
 
 # ---- knowledge ------------------------------------------------------------------------------
@@ -177,6 +184,10 @@ async def seed_world(session: AsyncSession) -> dict[str, ServiceNode]:
             session.add(n)
         nodes[name] = n
     await session.flush()
+
+    for email, name, role in DEMO_USERS:
+        if not (await session.execute(select(User.id).where(User.email == email))).first():
+            session.add(User(email=email, name=name, role=role, team_id=teams["platform"].id))
 
     for caller, callee, proto in EDGES:
         exists = (await session.execute(select(ServiceEdge.id).where(
